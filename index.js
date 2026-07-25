@@ -7,7 +7,7 @@ let Service, Characteristic, Homebridge, Accessory, HapStatusError, HAPStatus, H
 
 const PLUGIN_NAME = 'homebridge-webos-tv-ergin';
 const PLATFORM_NAME = 'webostv';
-const PLUGIN_VERSION = '1.0.2';
+const PLUGIN_VERSION = '1.0.3';
 
 // General constants
 const NOT_EXISTING_INPUT = 999999;
@@ -364,7 +364,7 @@ class webosTvDevice {
     this.setServiceConfiguredName(this.tvService, this.name);
 
     this.tvService
-      .setCharacteristic(Characteristic.ActiveIdentifier, NOT_EXISTING_INPUT); // do not preselect any inputs since there are no default inputs
+      .setCharacteristic(Characteristic.ActiveIdentifier, 0); // default to valid input identifier 0
     this.tvService
       .getCharacteristic(Characteristic.ActiveIdentifier)
       .onGet(this.getActiveIdentifier.bind(this))
@@ -2235,13 +2235,25 @@ class webosTvDevice {
   /*----------========== INPUT HELPERS ==========----------*/
 
   getActiveInputId() {
-    if (this.isTvOn()) {
+    if (this.isTvOn() && this.lgTvCtrl) {
       let activeInputId = Object.keys(this.configuredInputs).find(key => {
-        return this.configuredInputs[key].appId === this.lgTvCtrl.getForegroundAppAppId();
+        return this.configuredInputs[key] && this.configuredInputs[key].appId === this.lgTvCtrl.getForegroundAppAppId();
       });
-      return parseInt(activeInputId) || NOT_EXISTING_INPUT;
+      if (activeInputId !== undefined) {
+        let parsed = parseInt(activeInputId);
+        if (!isNaN(parsed)) {
+          return parsed;
+        }
+      }
     }
-    return NOT_EXISTING_INPUT;
+    let configuredKeys = Object.keys(this.configuredInputs);
+    if (configuredKeys.length > 0) {
+      let firstKey = parseInt(configuredKeys[0]);
+      if (!isNaN(firstKey)) {
+        return firstKey;
+      }
+    }
+    return 0;
   }
 
   saveInputConfigToFile() {

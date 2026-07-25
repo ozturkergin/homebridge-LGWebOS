@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.3] - 2026-07-25
+### Fixed
+- Fixed HomeKit "This accessory is not responding" bug by resolving invalid `ActiveIdentifier` fallback (bug where input identifier `0` evaluated to falsy `999999`).
+
 ## [1.0.2] - 2026-07-22
 ### Fixed
 - Fixed external accessory bridge name displaying as `Unknown` in Homebridge UI by setting proper default model and device name fallback.
