@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.4] - 2026-07-26
+### Fixed
+- Updated `AccessoryInformation` service in place instead of removing and re-adding it, preventing published external accessories from breaking HomeKit pairing.
+- Fixed a typo in `tvFirmwareVer` variable reference inside `updateInformationService`.
+
 ## [1.0.3] - 2026-07-25
 ### Fixed
 - Fixed HomeKit "This accessory is not responding" bug by resolving invalid `ActiveIdentifier` fallback (bug where input identifier `0` evaluated to falsy `999999`).

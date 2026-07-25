@@ -7,7 +7,7 @@ let Service, Characteristic, Homebridge, Accessory, HapStatusError, HAPStatus, H
 
 const PLUGIN_NAME = 'homebridge-webos-tv-ergin';
 const PLATFORM_NAME = 'webostv';
-const PLUGIN_VERSION = '1.0.3';
+const PLUGIN_VERSION = '1.0.4';
 
 // General constants
 const NOT_EXISTING_INPUT = 999999;
@@ -333,19 +333,19 @@ class webosTvDevice {
     let productName = this.lgTvCtrl.getTvSwInfo() ? `${this.lgTvCtrl.getTvSwInfo().product_name} (${PLUGIN_VERSION})` : `webOS TV (${PLUGIN_VERSION})`;
     let tvFirmwareVer = this.lgTvCtrl.getTvSwInfo() ? this.lgTvCtrl.getTvSwInfo().major_ver + '.' + this.lgTvCtrl.getTvSwInfo().minor_ver : PLUGIN_VERSION;
 
-    // remove the preconstructed information service, since i will be adding my own
-    this.tvAccesory.removeService(this.tvAccesory.getService(Service.AccessoryInformation));
-
-    // add my own information service
-    let informationService = new Service.AccessoryInformation();
+    // update the existing AccessoryInformation service in place
+    // do NOT remove and re-add the service since that breaks a published external accessory
+    let informationService = this.tvAccesory.getService(Service.AccessoryInformation);
+    if (!informationService) {
+      informationService = new Service.AccessoryInformation();
+      this.tvAccesory.addService(informationService);
+    }
     informationService
       .setCharacteristic(Characteristic.Name, this.name)
       .setCharacteristic(Characteristic.Manufacturer, 'LG Electronics')
       .setCharacteristic(Characteristic.Model, modelName)
       .setCharacteristic(Characteristic.SerialNumber, productName)
       .setCharacteristic(Characteristic.FirmwareRevision, tvFirmwareVer);
-
-    this.tvAccesory.addService(informationService);
   }
 
 
