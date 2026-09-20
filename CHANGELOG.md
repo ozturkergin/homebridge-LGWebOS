@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.7] - 2026-09-20
+### Fixed
+- Statically configured app inputs (e.g., YouTube, Netflix) in `config.inputs` are now automatically marked as visible/shown in Apple HomeKit by default.
+
 ## [1.0.6] - 2026-09-20
 ### Added
 - Inputs defined in configuration (`config.inputs`) are now strictly ordered first in Apple HomeKit according to the user's defined order.

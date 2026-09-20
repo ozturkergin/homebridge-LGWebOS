@@ -469,12 +469,22 @@ class webosTvDevice {
         } catch (e) {
            this.logDebug('Error writing tvInputsConfig in prepareInputSourcesService');
         }
-      } else if (staticInput.name && this.tvInputsConfig[normalizedAppId].name !== staticInput.name) {
-        this.tvInputsConfig[normalizedAppId].name = staticInput.name;
-        try {
-           fs.writeFileSync(this.tvInputConfigFile, JSON.stringify(this.tvInputsConfig));
-        } catch (e) {
-           this.logDebug('Error writing tvInputsConfig in prepareInputSourcesService');
+      } else {
+        let changed = false;
+        if (this.tvInputsConfig[normalizedAppId].visible !== true) {
+          this.tvInputsConfig[normalizedAppId].visible = true;
+          changed = true;
+        }
+        if (staticInput.name && this.tvInputsConfig[normalizedAppId].name !== staticInput.name) {
+          this.tvInputsConfig[normalizedAppId].name = staticInput.name;
+          changed = true;
+        }
+        if (changed) {
+          try {
+             fs.writeFileSync(this.tvInputConfigFile, JSON.stringify(this.tvInputsConfig));
+          } catch (e) {
+             this.logDebug('Error writing tvInputsConfig in prepareInputSourcesService');
+          }
         }
       }
     });
@@ -555,10 +565,10 @@ class webosTvDevice {
       newInputDef.id = inputSourceService.getCharacteristic(Characteristic.Identifier).value;
 
       let visible = false;
-      if (this.tvInputsConfig[newInputDef.appId] && this.tvInputsConfig[newInputDef.appId].visible !== undefined) {
-        visible = this.tvInputsConfig[newInputDef.appId].visible;
-      } else if (staticConf) {
+      if (staticConf) {
         visible = true;
+      } else if (this.tvInputsConfig[newInputDef.appId] && this.tvInputsConfig[newInputDef.appId].visible !== undefined) {
+        visible = this.tvInputsConfig[newInputDef.appId].visible;
       }
 
       inputSourceService
@@ -2313,8 +2323,11 @@ class webosTvDevice {
     // sync statically configured inputs to tvInputsConfig
     this.inputs.forEach((staticInput) => {
       let normalizedAppId = (staticInput.appId || '').replace(/\s/g, '');
-      if (this.tvInputsConfig[normalizedAppId] && staticInput.name) {
-        this.tvInputsConfig[normalizedAppId].name = staticInput.name;
+      if (this.tvInputsConfig[normalizedAppId]) {
+        this.tvInputsConfig[normalizedAppId].visible = true;
+        if (staticInput.name) {
+          this.tvInputsConfig[normalizedAppId].name = staticInput.name;
+        }
       }
     });
 
