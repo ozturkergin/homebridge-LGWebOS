@@ -211,11 +211,13 @@
                 "properties": {
                   "appId": {
                     "title": "appId",
+                    "description": "The LG webOS application identifier (e.g. com.webos.app.hdmi1, com.webos.app.hdmi2). Check Homebridge logs when opening an input on your TV to find its appId.",
                     "type": "string",
                     "required": true
                   },
                   "name": {
                     "title": "name",
+                    "description": "The display name for the input in HomeKit (e.g. HDMI1, PlayStation 5).",
                     "type": "string",
                     "required": true
                   }
@@ -528,7 +530,6 @@
       {
         "key": "devices[]",
         "type": "fieldset",
-        "title": "{{ value.title }}",
         "items": [{
             "key": "devices[]",
             "type": "fieldset",
@@ -590,8 +591,14 @@
             "expandable": true,
             "expanded": false,
             "items": [
-              "devices[].inputs[].appId",
-              "devices[].inputs[].name"
+              {
+                "key": "devices[].inputs[].appId",
+                "placeholder": "e.g. com.webos.app.hdmi1"
+              },
+              {
+                "key": "devices[].inputs[].name",
+                "placeholder": "e.g. HDMI1"
+              }
             ]
           },
           {

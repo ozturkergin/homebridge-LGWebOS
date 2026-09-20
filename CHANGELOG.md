@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.5] - 2026-09-20
+### Fixed
+- Fixed `undefined` label appearing above Advanced settings in Homebridge UI configuration schema.
+- Changed plugin display name header from `webOS TV Ergin` to `webOS TV`.
+- Improved input source naming so statically configured inputs override cached input names.
+- Added descriptions and placeholders for `inputs` configuration fields (`appId` and `name`).
+
 ## [1.0.4] - 2026-07-26
 ### Fixed
 - Updated `AccessoryInformation` service in place instead of removing and re-adding it, preventing published external accessories from breaking HomeKit pairing.

@@ -461,16 +461,24 @@ class webosTvDevice {
 
     // append statically configured inputs to available inputs
     this.inputs.forEach((staticInput) => {
-      let existing = availableInputs.find(i => i.appId === staticInput.appId);
+      let normalizedAppId = (staticInput.appId || '').replace(/\s/g, '');
+      let existing = availableInputs.find(i => (i.appId || '').replace(/\s/g, '') === normalizedAppId);
       if (existing) {
         existing.name = staticInput.name; // update name
       } else {
-        availableInputs.push(staticInput);
+        availableInputs.push(Object.assign({}, staticInput, { appId: normalizedAppId }));
       }
       
       // also ensure statically configured inputs are visible by default if not set otherwise
-      if (!this.tvInputsConfig[staticInput.appId]) {
-        this.tvInputsConfig[staticInput.appId] = { visible: true, name: staticInput.name };
+      if (!this.tvInputsConfig[normalizedAppId]) {
+        this.tvInputsConfig[normalizedAppId] = { visible: true, name: staticInput.name };
+        try {
+           fs.writeFileSync(this.tvInputConfigFile, JSON.stringify(this.tvInputsConfig));
+        } catch (e) {
+           this.logDebug('Error writing tvInputsConfig in prepareInputSourcesService');
+        }
+      } else if (staticInput.name && this.tvInputsConfig[normalizedAppId].name !== staticInput.name) {
+        this.tvInputsConfig[normalizedAppId].name = staticInput.name;
         try {
            fs.writeFileSync(this.tvInputConfigFile, JSON.stringify(this.tvInputsConfig));
         } catch (e) {
@@ -527,14 +535,15 @@ class webosTvDevice {
       // name (name - input config, label - auto generated inputs)
       newInputDef.name = value.name || value.label || newInputDef.appId;
 
-      let staticConf = this.inputs.find(i => i.appId === newInputDef.appId);
-      if (staticConf && staticConf.name) {
-        newInputDef.name = staticConf.name;
-      }
-
       // if we have a saved name in the input sources config then use that
       if (this.tvInputsConfig[newInputDef.appId] && this.tvInputsConfig[newInputDef.appId].name) {
         newInputDef.name = this.tvInputsConfig[newInputDef.appId].name;
+      }
+
+      // statically configured input name takes precedence
+      let staticConf = this.inputs.find(i => (i.appId || '').replace(/\s/g, '') === newInputDef.appId);
+      if (staticConf && staticConf.name) {
+        newInputDef.name = staticConf.name;
       }
 
       // params
@@ -2300,11 +2309,15 @@ class webosTvDevice {
     
     // append statically configured inputs to tv inputs
     this.inputs.forEach((staticInput) => {
-      let existing = tvInputList.find(i => i.appId === staticInput.appId);
+      let normalizedAppId = (staticInput.appId || '').replace(/\s/g, '');
+      let existing = tvInputList.find(i => (i.appId || '').replace(/\s/g, '') === normalizedAppId);
       if (existing) {
         existing.name = staticInput.name;
       } else {
-        tvInputList.push(staticInput);
+        tvInputList.push(Object.assign({}, staticInput, { appId: normalizedAppId }));
+      }
+      if (this.tvInputsConfig[normalizedAppId] && staticInput.name) {
+        this.tvInputsConfig[normalizedAppId].name = staticInput.name;
       }
     });
 
