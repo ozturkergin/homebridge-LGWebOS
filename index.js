@@ -459,17 +459,9 @@ class webosTvDevice {
       this.logDebug('No TV inputs config file found!');
     }
 
-    // append statically configured inputs to available inputs
+    // sync statically configured inputs to tvInputsConfig
     this.inputs.forEach((staticInput) => {
       let normalizedAppId = (staticInput.appId || '').replace(/\s/g, '');
-      let existing = availableInputs.find(i => (i.appId || '').replace(/\s/g, '') === normalizedAppId);
-      if (existing) {
-        existing.name = staticInput.name; // update name
-      } else {
-        availableInputs.push(Object.assign({}, staticInput, { appId: normalizedAppId }));
-      }
-      
-      // also ensure statically configured inputs are visible by default if not set otherwise
       if (!this.tvInputsConfig[normalizedAppId]) {
         this.tvInputsConfig[normalizedAppId] = { visible: true, name: staticInput.name };
         try {
@@ -486,6 +478,16 @@ class webosTvDevice {
         }
       }
     });
+
+    // order inputs so that statically configured inputs appear first in user-defined order
+    availableInputs = this.orderInputsList(availableInputs);
+
+    // save ordered inputs to cache file
+    try {
+      fs.writeFileSync(this.tvAvailableInputsFile, JSON.stringify(availableInputs));
+    } catch (e) {
+      this.logDebug('Error writing tvAvailableInputsFile in prepareInputSourcesService');
+    }
 
     // add the saved inputs
     //Note to myself, i am saving the inputs in a file as a cache in order when the user starts homebridge and the tv is off that the cached inputs got added already.
@@ -2278,6 +2280,7 @@ class webosTvDevice {
   saveCurrentInputsToFile() {
     let tvInputList = this.lgTvCtrl.getLaunchPointsList();
     if (tvInputList != null) {
+      tvInputList = this.orderInputsList(tvInputList);
       fs.writeFile(this.tvAvailableInputsFile, JSON.stringify(tvInputList), (err) => {
         if (err) {
           this.logWarn('Error occured, could not write available TV inputs to file: %s', err);
@@ -2305,21 +2308,18 @@ class webosTvDevice {
   }
 
   initInputSources() {
-    let tvInputList = this.lgTvCtrl.getLaunchPointsList();
+    let tvInputList = this.lgTvCtrl.getLaunchPointsList() || [];
     
-    // append statically configured inputs to tv inputs
+    // sync statically configured inputs to tvInputsConfig
     this.inputs.forEach((staticInput) => {
       let normalizedAppId = (staticInput.appId || '').replace(/\s/g, '');
-      let existing = tvInputList.find(i => (i.appId || '').replace(/\s/g, '') === normalizedAppId);
-      if (existing) {
-        existing.name = staticInput.name;
-      } else {
-        tvInputList.push(Object.assign({}, staticInput, { appId: normalizedAppId }));
-      }
       if (this.tvInputsConfig[normalizedAppId] && staticInput.name) {
         this.tvInputsConfig[normalizedAppId].name = staticInput.name;
       }
     });
+
+    // order inputs so that statically configured inputs appear first in user-defined order
+    tvInputList = this.orderInputsList(tvInputList);
 
     let configuredInputsAppIds = Object.keys(this.configuredInputs).map(key => this.configuredInputs[key].appId);
 
@@ -2608,13 +2608,52 @@ class webosTvDevice {
   setServiceConfiguredName(service, name) {
     if (service) {
       service.addOptionalCharacteristic(Characteristic.ConfiguredName);
-      service.setCharacteristic(Characteristic.ConfiguredName, this.sanitizeHomeKitName(name));
+      let sanitized = this.sanitizeHomeKitName(name);
+      service.setCharacteristic(Characteristic.ConfiguredName, sanitized);
+      service.getCharacteristic(Characteristic.ConfiguredName).updateValue(sanitized);
     }
   }
 
   sanitizeHomeKitName(name) {
     // Returns a name containing only allowed HomeKit device name characters
     return name.replace(/[^\p{L}\p{N} ']/ug, '').replace(/^[ ']*/, '').replace(/[ ']*$/, '') || 'Unnamed';
+  }
+
+  orderInputsList(inputsList) {
+    if (!inputsList || !Array.isArray(inputsList)) {
+      inputsList = [];
+    }
+    if (!this.inputs || !Array.isArray(this.inputs) || this.inputs.length === 0) {
+      return inputsList;
+    }
+
+    let orderedInputs = [];
+
+    // 1. Add all statically configured inputs in the exact order defined by the user
+    this.inputs.forEach((staticInput) => {
+      let normalizedAppId = (staticInput.appId || '').replace(/\s/g, '');
+      if (!normalizedAppId) return;
+      let existing = inputsList.find(i => (i.appId || '').replace(/\s/g, '') === normalizedAppId);
+      if (existing) {
+        let merged = Object.assign({}, existing, staticInput, { appId: normalizedAppId });
+        if (staticInput.name) {
+          merged.name = staticInput.name;
+        }
+        orderedInputs.push(merged);
+      } else {
+        orderedInputs.push(Object.assign({}, staticInput, { appId: normalizedAppId }));
+      }
+    });
+
+    // 2. Append any remaining inputs from inputsList that were not in static inputs
+    inputsList.forEach((input) => {
+      let normalizedAppId = (input.appId || '').replace(/\s/g, '');
+      if (normalizedAppId && !orderedInputs.some(i => (i.appId || '').replace(/\s/g, '') === normalizedAppId)) {
+        orderedInputs.push(input);
+      }
+    });
+
+    return orderedInputs;
   }
 
   /*----------========== LOG ==========----------*/

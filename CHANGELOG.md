@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.6] - 2026-09-20
+### Added
+- Inputs defined in configuration (`config.inputs`) are now strictly ordered first in Apple HomeKit according to the user's defined order.
+- Updated `README.md` header to `webOS TV`.
+
 ## [1.0.5] - 2026-09-20
 ### Fixed
 - Fixed `undefined` label appearing above Advanced settings in Homebridge UI configuration schema.
