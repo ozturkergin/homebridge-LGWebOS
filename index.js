@@ -378,6 +378,28 @@ class webosTvDevice {
       .getCharacteristic(Characteristic.PowerModeSelection)
       .onSet(this.setPowerModeSelection.bind(this));
 
+    // setup display order characteristic to enforce user-defined input ordering in Apple Home
+    let DisplayOrderChar = Characteristic.DisplayOrder;
+    if (!DisplayOrderChar) {
+      DisplayOrderChar = class DisplayOrder extends Characteristic {
+        static UUID = '00000136-0000-1000-8000-0026BB765291';
+        constructor() {
+          super('Display Order', DisplayOrder.UUID, {
+            format: Characteristic.Formats.TLV8,
+            perms: [Characteristic.Perms.PAIRED_READ, Characteristic.Perms.PAIRED_WRITE, Characteristic.Perms.NOTIFY]
+          });
+          this.value = this.getDefaultValue();
+        }
+      };
+    }
+    this.tvService.addOptionalCharacteristic(DisplayOrderChar);
+    this.displayOrderCharacteristic = this.tvService.getCharacteristic(DisplayOrderChar);
+    this.displayOrderCharacteristic
+      .onGet(this.getDisplayOrderTLV.bind(this))
+      .onSet((value) => {
+        this.logDebug('DisplayOrder set received: %s', value);
+      });
+
 
     // not supported yet??
     /*
@@ -600,6 +622,9 @@ class webosTvDevice {
 
     }
 
+    // update HomeKit DisplayOrder with the current input sources
+    this.updateDisplayOrder();
+
   }
 
   removeInputSource(inputDef) {
@@ -618,6 +643,9 @@ class webosTvDevice {
 
     // readd to the dummy list as free
     this.dummyInputSourceServices.push(inputService);
+
+    // update HomeKit DisplayOrder with the remaining input sources
+    this.updateDisplayOrder();
 
   }
 
@@ -2391,6 +2419,8 @@ class webosTvDevice {
       }
     }
 
+    this.updateDisplayOrder();
+
   }
 
   newAppInstalledOnTv(appDef) {
@@ -2646,9 +2676,9 @@ class webosTvDevice {
     this.inputs.forEach((staticInput) => {
       let normalizedAppId = (staticInput.appId || '').replace(/\s/g, '');
       if (!normalizedAppId) return;
-      let existing = inputsList.find(i => (i.appId || '').replace(/\s/g, '') === normalizedAppId);
+      let existing = inputsList.find(i => (i.appId || '').replace(/\s/g, '').toLowerCase() === normalizedAppId.toLowerCase());
       if (existing) {
-        let merged = Object.assign({}, existing, staticInput, { appId: normalizedAppId });
+        let merged = Object.assign({}, existing, staticInput, { appId: existing.appId || normalizedAppId });
         if (staticInput.name) {
           merged.name = staticInput.name;
         }
@@ -2661,12 +2691,64 @@ class webosTvDevice {
     // 2. Append any remaining inputs from inputsList that were not in static inputs
     inputsList.forEach((input) => {
       let normalizedAppId = (input.appId || '').replace(/\s/g, '');
-      if (normalizedAppId && !orderedInputs.some(i => (i.appId || '').replace(/\s/g, '') === normalizedAppId)) {
+      if (normalizedAppId && !orderedInputs.some(i => (i.appId || '').replace(/\s/g, '').toLowerCase() === normalizedAppId.toLowerCase())) {
         orderedInputs.push(input);
       }
     });
 
     return orderedInputs;
+  }
+
+  getDisplayOrderIdentifiers() {
+    let orderedIds = [];
+    let configuredList = Object.values(this.configuredInputs);
+
+    // 1. Add static inputs in the exact order configured in this.inputs
+    if (this.inputs && Array.isArray(this.inputs)) {
+      this.inputs.forEach((staticInput) => {
+        let normalizedAppId = (staticInput.appId || '').replace(/\s/g, '').toLowerCase();
+        if (!normalizedAppId) return;
+        let match = configuredList.find(input => (input.appId || '').replace(/\s/g, '').toLowerCase() === normalizedAppId);
+        if (match && !orderedIds.includes(match.id)) {
+          orderedIds.push(match.id);
+        }
+      });
+    }
+
+    // 2. Add any remaining configured inputs in their natural order (by numeric id)
+    configuredList
+      .sort((a, b) => a.id - b.id)
+      .forEach((input) => {
+        if (!orderedIds.includes(input.id)) {
+          orderedIds.push(input.id);
+        }
+      });
+
+    return orderedIds;
+  }
+
+  getDisplayOrderTLV() {
+    let identifiers = this.getDisplayOrderIdentifiers();
+    let chunks = [];
+    identifiers.forEach((id) => {
+      let numericId = parseInt(id, 10);
+      if (isNaN(numericId) || numericId < 0) return;
+      if (chunks.length > 0) {
+        chunks.push(Buffer.from([0x00, 0x00]));
+      }
+      const valBuf = Buffer.alloc(4);
+      valBuf.writeUInt32LE(numericId, 0);
+      chunks.push(Buffer.from([0x01, 0x04]), valBuf);
+    });
+    return Buffer.concat(chunks).toString('base64');
+  }
+
+  updateDisplayOrder() {
+    if (this.displayOrderCharacteristic) {
+      let tlvBase64 = this.getDisplayOrderTLV();
+      this.displayOrderCharacteristic.updateValue(tlvBase64);
+      this.logDebug('Updated DisplayOrder TLV: %s', tlvBase64);
+    }
   }
 
   /*----------========== LOG ==========----------*/

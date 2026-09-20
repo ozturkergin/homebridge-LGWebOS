@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.8] - 2026-09-20
+### Added
+- Implemented HomeKit's official `Characteristic.DisplayOrder` (TLV8) on `Service.Television` so that the Apple Home app on iOS strictly presents input sources in the exact custom order configured by the user.
+- Added automatic dynamic updates to `DisplayOrder` whenever input sources are configured, added, or removed.
+
 ## [1.0.7] - 2026-09-20
 ### Fixed
 - Statically configured app inputs (e.g., YouTube, Netflix) in `config.inputs` are now automatically marked as visible/shown in Apple HomeKit by default.
