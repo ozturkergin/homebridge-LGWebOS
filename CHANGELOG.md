@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.9] - 2026-10-31
+### Changed
+- Changed `engines.node` in `package.json` to `>=18.20.4` to support current and future Node.js versions without needing manual updates.
+
 ## [1.0.8] - 2026-09-20
 ### Added
 - Implemented HomeKit's official `Characteristic.DisplayOrder` (TLV8) on `Service.Television` so that the Apple Home app on iOS strictly presents input sources in the exact custom order configured by the user.
