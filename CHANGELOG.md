@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.11] - 2026-12-24
+### Changed
+- Changed `displayName` in `package.json` to `Homebridge WebOS TV` so it displays correctly in Homebridge UI.
+
 ## [1.0.10] - 2026-12-24
 ### Changed
 - Updated package description in `package.json` to `Homebridge WebOS TV`.
