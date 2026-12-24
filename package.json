@@ -1,8 +1,8 @@
 {
   "name": "homebridge-webos-tv-ergin",
   "displayName": "webOS TV",
-  "version": "1.0.9",
-  "description": "Homebridge plugin for LG webOS TVs",
+  "version": "1.0.10",
+  "description": "Homebridge WebOS TV",
   "type": "module",
   "exports": "./index.js",
   "engines": {

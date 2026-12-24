@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.10] - 2026-12-24
+### Changed
+- Updated package description in `package.json` to `Homebridge WebOS TV`.
+
 ## [1.0.9] - 2026-10-31
 ### Changed
 - Changed `engines.node` in `package.json` to `>=18.20.4` to support current and future Node.js versions without needing manual updates.
